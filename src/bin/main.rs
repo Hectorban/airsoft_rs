@@ -2,9 +2,10 @@
 #![no_main]
 
 extern crate alloc;
-use airsoft_gamemaster::neopixel::NeoPixelStrip;
+use airsoft_gamemaster::{keypad::I2cKeypad, lcd::I2cLcd, neopixel::NeoPixelStrip};
 use alloc::string::String;
 use embassy_executor::Spawner;
+use embassy_sync::{blocking_mutex::raw::NoopRawMutex, mutex::Mutex};
 use embassy_time::{Duration, Timer};
 use esp_hal::{
     clock::CpuClock,
@@ -17,6 +18,7 @@ use esp_hal::{
 use esp_hal_smartled::{smart_led_buffer, SmartLedsAdapter};
 use log::info;
 use smart_leds::{SmartLedsWrite, RGB8};
+use static_cell::StaticCell;
 
 #[panic_handler]
 fn panic(_: &core::panic::PanicInfo) -> ! {
@@ -26,6 +28,10 @@ fn panic(_: &core::panic::PanicInfo) -> ! {
 esp_bootloader_esp_idf::esp_app_desc!();
 
 const NUM_LEDS: usize = 10;
+
+type I2cType<'a> = I2c<'a, esp_hal::peripherals::I2C0, Async>;
+
+static I2C_BUS: StaticCell<Mutex<NoopRawMutex, I2cType>> = StaticCell::new();
 
 const LCD_ADDRESS: u8 = 0x27;  // or 0x3F
 const KEYPAD_ADDRESS: u8 = 0x20;  // or 0x21-0x27
@@ -45,22 +51,24 @@ async fn main(_spawner: Spawner) {
     info!("LCD + Keypad + NeoPixel Demo starting!");
 
     // Initialize I2C
-    let mut i2c = I2c::new(
+    let i2c = I2c::new(
         peripherals.I2C0,
         Config::default(),
     ).unwrap()
      .with_sda(peripherals.GPIO21)
      .with_scl(peripherals.GPIO22)
      .into_async();
+    
+    let i2c_bus = I2C_BUS.init(Mutex::new(i2c));
 
     // Initialize LCD
-    let mut lcd = I2cLcd::new(LCD_ADDRESS);
-    lcd.init(&mut i2c).await;
-    lcd.clear(&mut i2c).await;
-    lcd.print(&mut i2c, "Ready!").await;
+    let mut lcd = I2cLcd::new(LCD_ADDRESS, i2c_bus);
+    lcd.init().await;
+    lcd.clear().await;
+    lcd.print("Ready!").await;
 
     // Initialize Keypad
-    let mut keypad = I2cKeypad::new(KEYPAD_ADDRESS);
+    let mut keypad = I2cKeypad::new(KEYPAD_ADDRESS, i2c_bus);
 
     // Initialize NeoPixels
     let rmt = Rmt::new(peripherals.RMT, Rate::from_mhz(80)).unwrap();
@@ -87,7 +95,7 @@ async fn main(_spawner: Spawner) {
 
     loop {
         // Scan keypad
-        if let Some(key) = keypad.scan(&mut i2c).await {
+        if let Some(key) = keypad.scan().await {
             if last_key != Some(key) {
                 info!("Key pressed: {}", key);
 
@@ -98,14 +106,14 @@ async fn main(_spawner: Spawner) {
                 // Update LCD
                 if display_buffer.len() >= 16 {
                     display_buffer.clear();
-                    lcd.clear(&mut i2c).await;
+                    lcd.clear().await;
                 }
 
                 display_buffer.push(key);
-                lcd.set_cursor(&mut i2c, 0, 0).await;
-                lcd.print(&mut i2c, "Key pressed:").await;
-                lcd.set_cursor(&mut i2c, 0, 1).await;
-                lcd.print(&mut i2c, display_buffer.as_str()).await;
+                lcd.set_cursor(0, 0).await;
+                lcd.print("Key pressed:").await;
+                lcd.set_cursor(0, 1).await;
+                lcd.print(display_buffer.as_str()).await;
 
                 // Keep LEDs on for 100ms
                 Timer::after(Duration::from_millis(100)).await;
