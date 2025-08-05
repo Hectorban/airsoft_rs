@@ -57,6 +57,7 @@ async fn main(_spawner: Spawner) {
     ).unwrap()
      .with_sda(peripherals.GPIO21)
      .with_scl(peripherals.GPIO22)
+     .unwrap()
      .into_async();
     
     let i2c_bus = I2C_BUS.init(Mutex::new(i2c));
