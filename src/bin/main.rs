@@ -12,7 +12,7 @@ use esp_hal::{
     rmt::Rmt,
     timer::timg::TimerGroup,
     time::Rate,
-    Blocking,
+    Async,
 };
 use esp_hal_smartled::{smart_led_buffer, SmartLedsAdapter};
 use log::info;
@@ -50,7 +50,8 @@ async fn main(_spawner: Spawner) {
         Config::default(),
     ).unwrap()
      .with_sda(peripherals.GPIO21)
-     .with_scl(peripherals.GPIO22);
+     .with_scl(peripherals.GPIO22)
+     .into_async();
 
     // Initialize LCD
     let mut lcd = I2cLcd::new(LCD_ADDRESS);

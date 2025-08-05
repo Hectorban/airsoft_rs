@@ -1,5 +1,5 @@
 use embassy_time::{Duration, Timer};
-use esp_hal::{i2c::master::I2c, Blocking};
+use esp_hal::{i2c::master::I2c, Async};
 
 const LCD_BACKLIGHT: u8 = 0x08;
 const LCD_ENABLE: u8 = 0x04;
@@ -15,7 +15,7 @@ impl I2cLcd {
         Self { address }
     }
 
-    async fn init(&mut self, i2c: &mut I2c<'_, Blocking>) {
+    async fn init(&mut self, i2c: &mut I2c<'_, Async>) {
         Timer::after(Duration::from_millis(50)).await;
 
         // Initialize in 4-bit mode
@@ -37,30 +37,30 @@ impl I2cLcd {
         self.write_byte(i2c, 0x06, false).await;
     }
 
-    async fn write_nibble(&mut self, i2c: &mut I2c<'_, Blocking>, nibble: u8, rs: bool) {
+    async fn write_nibble(&mut self, i2c: &mut I2c<'_, Async>, nibble: u8, rs: bool) {
         let data = (nibble << 4) | LCD_BACKLIGHT | if rs { LCD_CHAR } else { LCD_CMD };
-        let _ = i2c.write(self.address, &[data | LCD_ENABLE]);
+        let _ = i2c.write(self.address, &[data | LCD_ENABLE]).await;
         Timer::after(Duration::from_micros(1)).await;
-        let _ = i2c.write(self.address, &[data & !LCD_ENABLE]);
+        let _ = i2c.write(self.address, &[data & !LCD_ENABLE]).await;
         Timer::after(Duration::from_micros(50)).await;
     }
 
-    async fn write_byte(&mut self, i2c: &mut I2c<'_, Blocking>, byte: u8, rs: bool) {
+    async fn write_byte(&mut self, i2c: &mut I2c<'_, Async>, byte: u8, rs: bool) {
         self.write_nibble(i2c, byte >> 4, rs).await;
         self.write_nibble(i2c, byte & 0x0F, rs).await;
     }
 
-    async fn clear(&mut self, i2c: &mut I2c<'_, Blocking>) {
+    async fn clear(&mut self, i2c: &mut I2c<'_, Async>) {
         self.write_byte(i2c, 0x01, false).await;
         Timer::after(Duration::from_millis(2)).await;
     }
 
-    async fn set_cursor(&mut self, i2c: &mut I2c<'_, Blocking>, col: u8, row: u8) {
+    async fn set_cursor(&mut self, i2c: &mut I2c<'_, Async>, col: u8, row: u8) {
         let row_offsets = [0x00, 0x40];
         self.write_byte(i2c, 0x80 | (col + row_offsets[row as usize]), false).await;
     }
 
-    async fn print(&mut self, i2c: &mut I2c<'_, Blocking>, text: &str) {
+    async fn print(&mut self, i2c: &mut I2c<'_, Async>, text: &str) {
         for ch in text.chars() {
             self.write_byte(i2c, ch as u8, true).await;
         }

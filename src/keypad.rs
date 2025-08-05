@@ -1,5 +1,5 @@
 use embassy_time::{Duration, Timer};
-use esp_hal::{i2c::master::I2c, Blocking};
+use esp_hal::{i2c::master::I2c, Async};
 
 
 pub struct I2cKeypad {
@@ -18,30 +18,30 @@ impl I2cKeypad {
         Self { address }
     }
 
-    async fn scan(&mut self, i2c: &mut I2c<'_, Blocking>) -> Option<char> {
+    async fn scan(&mut self, i2c: &mut I2c<'_, Async>) -> Option<char> {
         for col in 0..4 {
             // Set column low, others high
             let col_mask = !(1 << (col + 4));
-            let _ = i2c.write(self.address, &[col_mask]);
+            let _ = i2c.write(self.address, &[col_mask]).await;
             Timer::after(Duration::from_micros(10)).await;
 
             // Read rows
             let mut buf = [0u8];
-            if i2c.read(self.address, &mut buf).is_ok() {
+            if i2c.read(self.address, &mut buf).await.is_ok() {
                 let rows = buf[0] & 0x0F;
 
                 for row in 0..4 {
                     if rows & (1 << row) == 0 {
                         // Reset all columns high
-                        let _ = i2c.write(self.address, &[0xF0]);
-                        return Some(KEYPAD_KEYS[row][col]);
+                        let _ = i2c.write(self.address, &[0xF0]).await;
+                        return Some(Self::KEYPAD_KEYS[row][col]);
                     }
                 }
             }
         }
 
         // Reset all columns high
-        let _ = i2c.write(self.address, &[0xF0]);
+        let _ = i2c.write(self.address, &[0xF0]).await;
         None
     }
 }
