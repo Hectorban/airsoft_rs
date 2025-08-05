@@ -15,9 +15,9 @@ use esp_hal::{
     time::Rate,
     Async,
 };
-use esp_hal_smartled::{smart_led_buffer, SmartLedsAdapter};
+use esp_hal_smartled::{smart_led_buffer, SmartLedsAdapter, buffer_size};
 use log::info;
-use smart_leds::{SmartLedsWrite, RGB8};
+use smart_leds::RGB8;
 use static_cell::StaticCell;
 
 #[panic_handler]
@@ -28,8 +28,9 @@ fn panic(_: &core::panic::PanicInfo) -> ! {
 esp_bootloader_esp_idf::esp_app_desc!();
 
 const NUM_LEDS: usize = 10;
+const BUFFER_SIZE: usize = buffer_size(NUM_LEDS);
 
-type I2cType<'a> = I2c<'a, esp_hal::peripherals::I2C0, Async>;
+type I2cType = I2c<'static, Async>;
 
 static I2C_BUS: StaticCell<Mutex<NoopRawMutex, I2cType>> = StaticCell::new();
 
@@ -57,7 +58,6 @@ async fn main(_spawner: Spawner) {
     ).unwrap()
      .with_sda(peripherals.GPIO21)
      .with_scl(peripherals.GPIO22)
-     .unwrap()
      .into_async();
     
     let i2c_bus = I2C_BUS.init(Mutex::new(i2c));
@@ -73,21 +73,21 @@ async fn main(_spawner: Spawner) {
 
     // Initialize NeoPixels
     let rmt = Rmt::new(peripherals.RMT, Rate::from_mhz(80)).unwrap();
-    let buffer1 = smart_led_buffer!(NUM_LEDS);
-    let buffer2 = smart_led_buffer!(NUM_LEDS);
+    let buffer1 = smart_led_buffer!(10);
+    let buffer2 = smart_led_buffer!(10);
 
-    let mut led_strip1 = NeoPixelStrip::new(
+    let mut led_strip1 = NeoPixelStrip::<0, BUFFER_SIZE>::new(
         SmartLedsAdapter::new(rmt.channel0, peripherals.GPIO32, buffer1),
         NUM_LEDS,
     );
-    let mut led_strip2 = NeoPixelStrip::new(
+    let mut led_strip2 = NeoPixelStrip::<1, BUFFER_SIZE>::new(
         SmartLedsAdapter::new(rmt.channel1, peripherals.GPIO33, buffer2),
         NUM_LEDS,
     );
 
     // Turn off LEDs initially
-    let _ = led_strip1.off();
-    let _ = led_strip2.off();
+    let _ = led_strip1.off_all();
+    let _ = led_strip2.off_all();
 
     let mut display_buffer = String::new();
     let mut last_key: Option<char> = None;
@@ -101,8 +101,8 @@ async fn main(_spawner: Spawner) {
                 info!("Key pressed: {}", key);
 
                 // Flash LEDs white
-                let _ = led_strip1.set_color(RGB8::new(255, 255, 255));
-                let _ = led_strip2.set_color(RGB8::new(255, 255, 255));
+                let _ = led_strip1.set_all_color(RGB8::new(255, 255, 255));
+                let _ = led_strip2.set_all_color(RGB8::new(255, 255, 255));
 
                 // Update LCD
                 if display_buffer.len() >= 16 {
@@ -120,8 +120,8 @@ async fn main(_spawner: Spawner) {
                 Timer::after(Duration::from_millis(100)).await;
 
                 // Turn LEDs off
-                let _ = led_strip1.off();
-                let _ = led_strip2.off();
+                let _ = led_strip1.off_all();
+                let _ = led_strip2.off_all();
 
                 last_key = Some(key);
             }

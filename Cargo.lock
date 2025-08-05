@@ -43,6 +43,7 @@ dependencies = [
  "esp-hal-smartled",
  "esp-println",
  "esp-wifi",
+ "hd44780-driver",
  "log",
  "mfrc522",
  "smart-leds",
@@ -485,13 +486,12 @@ dependencies = [
 
 [[package]]
 name = "embedded-hal-bus"
-version = "0.2.0"
+version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0d3980bf28e8577db59fe2bdb3df868a419469d2cecb363644eea2b6f7797669"
+checksum = "513e0b3a8fb7d3013a8ae17a834283f170deaf7d0eeab0a7c1a36ad4dd356d22"
 dependencies = [
  "critical-section",
  "embedded-hal 1.0.0",
- "portable-atomic",
 ]
 
 [[package]]
@@ -1018,6 +1018,15 @@ name = "hashbrown"
 version = "0.15.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5971ac85611da7067dbfcabef3c70ebb5606018acd9e2a3903a0da507521e0d5"
+
+[[package]]
+name = "hd44780-driver"
+version = "0.4.0"
+source = "git+https://github.com/JohnDoneth/hd44780-driver#9009f2c24771ba0a20f8f7534471c9869188f76c"
+dependencies = [
+ "embedded-hal 1.0.0",
+ "embedded-hal-async",
+]
 
 [[package]]
 name = "heapless"

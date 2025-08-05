@@ -59,8 +59,10 @@ smart-leds = "0.4.0"
 ssd1306 = "0.10.0"
 embedded-graphics = "0.8.1"
 mfrc522 = "0.8.0"
-embedded-hal-bus = "0.2.0"
-
+embedded-hal-bus = "0.3.0"
+hd44780-driver = { git = "https://github.com/JohnDoneth/hd44780-driver", features = [
+    "embedded-hal-async",
+] }
 
 [profile.dev]
 # Rust debug is too slow.
