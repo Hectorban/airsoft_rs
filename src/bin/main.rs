@@ -2,6 +2,7 @@
 #![no_main]
 
 extern crate alloc;
+use airsoft_gamemaster::neopixel::SmartLedsAdapterExt;
 use alloc::string::String;
 use embassy_executor::Spawner;
 use embassy_time::{Duration, Timer};
@@ -15,7 +16,7 @@ use esp_hal::{
 };
 use esp_hal_smartled::{smart_led_buffer, SmartLedsAdapter};
 use log::info;
-use smart_leds::{brightness, SmartLedsWrite, RGB8};
+use smart_leds::{SmartLedsWrite, RGB8};
 
 #[panic_handler]
 fn panic(_: &core::panic::PanicInfo) -> ! {
@@ -68,13 +69,9 @@ async fn main(_spawner: Spawner) {
     let mut led_strip1 = SmartLedsAdapter::new(rmt.channel0, peripherals.GPIO32, buffer1);
     let mut led_strip2 = SmartLedsAdapter::new(rmt.channel1, peripherals.GPIO33, buffer2);
 
-    // LED colors buffer
-    let colors_off: [RGB8; NUM_LEDS] = [RGB8::new(0, 0, 0); NUM_LEDS];
-    let colors_white: [RGB8; NUM_LEDS] = [RGB8::new(255, 255, 255); NUM_LEDS];
-
     // Turn off LEDs initially
-    let _ = led_strip1.write(brightness(colors_off.iter().cloned(), 32));
-    let _ = led_strip2.write(brightness(colors_off.iter().cloned(), 32));
+    let _ = led_strip1.off(NUM_LEDS);
+    let _ = led_strip2.off(NUM_LEDS);
 
     let mut display_buffer = String::new();
     let mut last_key: Option<char> = None;
@@ -88,8 +85,8 @@ async fn main(_spawner: Spawner) {
                 info!("Key pressed: {}", key);
 
                 // Flash LEDs white
-                let _ = led_strip1.write(brightness(colors_white.iter().cloned(), 32));
-                let _ = led_strip2.write(brightness(colors_white.iter().cloned(), 32));
+                let _ = led_strip1.set_color(NUM_LEDS, RGB8::new(255, 255, 255));
+                let _ = led_strip2.set_color(NUM_LEDS, RGB8::new(255, 255, 255));
 
                 // Update LCD
                 if display_buffer.len() >= 16 {
@@ -107,8 +104,8 @@ async fn main(_spawner: Spawner) {
                 Timer::after(Duration::from_millis(100)).await;
 
                 // Turn LEDs off
-                let _ = led_strip1.write(brightness(colors_off.iter().cloned(), 32));
-                let _ = led_strip2.write(brightness(colors_off.iter().cloned(), 32));
+                let _ = led_strip1.off(NUM_LEDS);
+                let _ = led_strip2.off(NUM_LEDS);
 
                 last_key = Some(key);
             }
