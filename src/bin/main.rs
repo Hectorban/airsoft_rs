@@ -2,7 +2,7 @@
 #![no_main]
 
 extern crate alloc;
-use airsoft_gamemaster::neopixel::SmartLedsAdapterExt;
+use airsoft_gamemaster::neopixel::NeoPixelStrip;
 use alloc::string::String;
 use embassy_executor::Spawner;
 use embassy_time::{Duration, Timer};
@@ -66,12 +66,18 @@ async fn main(_spawner: Spawner) {
     let buffer1 = smart_led_buffer!(NUM_LEDS);
     let buffer2 = smart_led_buffer!(NUM_LEDS);
 
-    let mut led_strip1 = SmartLedsAdapter::new(rmt.channel0, peripherals.GPIO32, buffer1);
-    let mut led_strip2 = SmartLedsAdapter::new(rmt.channel1, peripherals.GPIO33, buffer2);
+    let mut led_strip1 = NeoPixelStrip::new(
+        SmartLedsAdapter::new(rmt.channel0, peripherals.GPIO32, buffer1),
+        NUM_LEDS,
+    );
+    let mut led_strip2 = NeoPixelStrip::new(
+        SmartLedsAdapter::new(rmt.channel1, peripherals.GPIO33, buffer2),
+        NUM_LEDS,
+    );
 
     // Turn off LEDs initially
-    let _ = led_strip1.off(NUM_LEDS);
-    let _ = led_strip2.off(NUM_LEDS);
+    let _ = led_strip1.off();
+    let _ = led_strip2.off();
 
     let mut display_buffer = String::new();
     let mut last_key: Option<char> = None;
@@ -85,8 +91,8 @@ async fn main(_spawner: Spawner) {
                 info!("Key pressed: {}", key);
 
                 // Flash LEDs white
-                let _ = led_strip1.set_color(NUM_LEDS, RGB8::new(255, 255, 255));
-                let _ = led_strip2.set_color(NUM_LEDS, RGB8::new(255, 255, 255));
+                let _ = led_strip1.set_color(RGB8::new(255, 255, 255));
+                let _ = led_strip2.set_color(RGB8::new(255, 255, 255));
 
                 // Update LCD
                 if display_buffer.len() >= 16 {
@@ -104,8 +110,8 @@ async fn main(_spawner: Spawner) {
                 Timer::after(Duration::from_millis(100)).await;
 
                 // Turn LEDs off
-                let _ = led_strip1.off(NUM_LEDS);
-                let _ = led_strip2.off(NUM_LEDS);
+                let _ = led_strip1.off();
+                let _ = led_strip2.off();
 
                 last_key = Some(key);
             }
